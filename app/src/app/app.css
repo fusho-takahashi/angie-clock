@@ -1,0 +1,25 @@
+:host {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100dvh;
+  background: #f7eef5;
+}
+
+/* device モード: 顔の窓の外は黒（有機 EL では黒は発光しない） */
+:host(.device) {
+  grid-template-rows: minmax(0, 1fr);
+  background: #000;
+  cursor: none;
+}
+
+.credit {
+  margin: 0;
+  padding: 12px;
+  text-align: center;
+  font: 13px/1.5 system-ui, sans-serif;
+  color: #5c3a52;
+}
+
+.credit a {
+  color: inherit;
+}

@@ -1,0 +1,89 @@
+:host {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 焼き付き対策のずれは、動いたことに気づかないくらいゆっくり */
+.drift {
+  transition: transform 20s linear;
+}
+
+.gaze {
+  transition: transform 600ms ease-in-out;
+}
+
+/* まばたき: 目ごとに中心を軸にして縦につぶす */
+.eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 80ms ease-in;
+}
+
+.eye.closed {
+  transform: scaleY(0.1);
+}
+
+.line-eye {
+  fill: none;
+  stroke: #0f0f11;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.time {
+  fill: #940054;
+  font-family: system-ui, Roboto, sans-serif;
+  font-size: 38px;
+  font-weight: 700;
+  /* 数字の幅をそろえて、時刻が変わっても横にぶれないようにする */
+  font-variant-numeric: tabular-nums;
+}
+
+.time.big {
+  font-size: 112px;
+  letter-spacing: -2px;
+}
+
+.date {
+  fill: #c8005d;
+  font-family: system-ui, Roboto, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+/* 毎正時に手を振る（demo モードのみ表示される腕） */
+.wave {
+  transform-box: view-box;
+  transform-origin: 345px 640px;
+}
+
+.wave.waving {
+  animation: wave 1.2s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave.waving {
+    animation: none;
+  }
+  .gaze,
+  .drift {
+    transition: none;
+  }
+}
