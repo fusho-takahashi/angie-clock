@@ -9,7 +9,6 @@ part = "all";  // [all, box, lid, shield, legs, feet, arm_l, arm_r, hand_l, hand
 
 /* [6 Pro] */
 phone = [163.9, 75.9, 8.9];   // 公式の外形
-phone_r = 9;                  // 角の丸み（実物より小さく見積もると角が当たる）
 cam_from_end = 17;            // 縦持ち上端からカメラバーまで
 cam_w = 21.6;                 // カメラバーの幅
 cam_h = 3;                    // カメラバーの出っ張り
@@ -25,7 +24,7 @@ front_t = 2;                  // 正面の板
 lid_t = 2.5;
 lip = [1.6, 3];               // ふたのはめ込み（厚み, 深さ）
 fit = 0.2;                    // はめ込みのすき間
-box_r = 12;                   // 角の丸み（外側）
+inner_r = 4.5;                // 角の丸み（内側）。6 Pro の角（実測 r≈4.5〜5）+ すき間より小さくする
 stand = [40, 60, 4];          // ふたの脚（奥行き, 高さ, 厚み）
 
 /* [前面パーツ] */
@@ -41,6 +40,7 @@ $fn = 64;
 assert(lip[1] >= cam_h, "はめ込み縁の深さはカメラバーの出っ張り以上にする");
 
 // ---- 寸法の派生値 ----
+box_r = inner_r + wall;                 // 角の丸み（外側）。内側と同心にして角の壁を wall に保つ
 px = phone.x / 2 + clr;                 // 6 Pro ポケットの半幅
 py = phone.y / 2 + clr;
 inner_x0 = -px;
@@ -55,7 +55,7 @@ module rrect(x0, y0, x1, y1, r) {
     translate([x0 + r, y0 + r]) offset(r = r) square([x1 - x0 - 2 * r, y1 - y0 - 2 * r]);
 }
 module box_outline() { rrect(inner_x0 - wall, inner_y0 - wall, inner_x1 + wall, inner_y1 + wall, box_r); }
-module box_inner()   { rrect(inner_x0, inner_y0, inner_x1, inner_y1, box_r - wall); }
+module box_inner()   { rrect(inner_x0, inner_y0, inner_x1, inner_y1, inner_r); }
 
 module window_outer() {  // 盾の窓（顔 + 黒い縁）。公式の縁はパーツ間にすき間があるため、顔の輪郭を広げて作る
     offset(r = rim_w) polygon(face);
