@@ -1,5 +1,7 @@
 import { Component, DOCUMENT, effect, inject, signal } from '@angular/core';
 import { Angie, Mode, Mood, View } from './angie';
+import { AppUpdate } from './app-update';
+import { AutoRetry } from './auto-retry';
 import { ScreenWakeLock } from './screen-wake-lock';
 
 const MOODS: readonly Mood[] = ['awake', 'happy', 'sleepy'];
@@ -7,19 +9,24 @@ const VIEW_KEY = 'angie-clock:view';
 
 @Component({
   selector: 'app-root',
-  imports: [Angie],
+  imports: [Angie, AutoRetry],
   styleUrl: './app.css',
   host: {
     '[class.device]': "mode === 'device'",
   },
   template: `
-    <app-angie
-      [mode]="mode"
-      [view]="view()"
-      [moodOverride]="mood"
-      (click)="toggleView()"
-      [attr.title]="'タップで' + (view() === 'face' ? '時計' : '顔') + 'モードに切り替え'"
-    />
+    <!-- 描画中のエラーで画面が止まったままにならないよう、時間をおいて描画をやり直す -->
+    @boundary {
+      <app-angie
+        [mode]="mode"
+        [view]="view()"
+        [moodOverride]="mood"
+        (click)="toggleView()"
+        [attr.title]="'タップで' + (view() === 'face' ? '時計' : '顔') + 'モードに切り替え'"
+      />
+    } @error {
+      <app-auto-retry (retry)="$reset()" />
+    }
     @if (mode === 'demo') {
       <p class="credit">
         Unofficial fan-made clock. Angie artwork from the
@@ -46,6 +53,7 @@ export class App {
   );
 
   constructor() {
+    inject(AppUpdate).enable();
     if (this.mode === 'device') {
       inject(ScreenWakeLock).enable();
     }
