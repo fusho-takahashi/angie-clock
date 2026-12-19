@@ -5,7 +5,7 @@
 
 include <angie_shapes.scad>
 
-part = "all";  // [all, box, lid, shield, legs, feet, arm_l, arm_r, hand_l, hand_r]
+part = "all";  // [all, box, lid, shield, rim, legs, feet, arm_l, arm_r, hand_l, hand_r]
 
 /* [6 Pro] */
 phone = [163.9, 75.9, 8.9];   // 公式の外形
@@ -29,15 +29,32 @@ stand = [40, 60, 4];          // ふたの脚（奥行き, 高さ, 厚み）
 
 /* [前面パーツ] */
 shield_t = 4;
-rim_w = 5;                    // 顔窓の黒い縁の幅（箱の正面が見える部分）
+rim_w = 5;                    // 顔窓の黒い縁の幅（盾の穴と顔窓のあいだ）
+rim_edge = 0.6;               // 縁の斜面の、顔窓側のふちの厚さ
+rim_gap = 0.2;                // 縁と盾の穴のすき間
+rim_step = 0.1;               // 斜面を作る段の高さ
 leg_t = 2.5;
 foot_t = 4;
 arm_t = 3;
 hand_t = 3;
 groove = [1.2, 0];            // 手・足の縁の溝（幅, 深さ）。深さ 0 で溝なし（フラット）
 
+/* [位置決めピン] */
+pin = [2, 1.6];               // パーツ裏のピン（直径, 高さ）。高さは箱の正面の板より低くする
+pin_fit = 0.3;                // 穴の直径の余裕
+// ピンの位置。パーツの縁・顔窓・箱の外周から 1.4mm 以上離れ、なるべく離れた点を選んだ
+pins_shield = [[-72, 37], [75, 38], [-2, -51]];
+pins_legs   = [[-33.5, -41], [-15, -59], [13.5, -60.5], [29, -43]];
+pins_feet   = [[-31, -66], [-16.5, -69], [16, -69], [30.5, -65.5]];
+pins_arm_l  = [[-70, 5.5], [-66, -6]];
+pins_hand_l = [[-82, 15.5], [-79, -0.5]];
+pins_arm_r  = [[70.5, 6], [79.5, -12]];
+pins_hand_r = [[54, -22]];    // 盾の上に重なるので、盾の穴に差す
+pins_on_box = concat(pins_shield, pins_legs, pins_feet, pins_arm_l, pins_hand_l, pins_arm_r);
+
 $fn = 64;
 assert(lip[1] >= cam_h, "はめ込み縁の深さはカメラバーの出っ張り以上にする");
+assert(pin[1] < front_t, "ピンは箱の正面の板を突き抜けない高さにする");
 
 // ---- 寸法の派生値 ----
 box_r = inner_r + wall;                 // 角の丸み（外側）。内側と同心にして角の壁を wall に保つ
@@ -85,6 +102,8 @@ module box() {
         translate([0, 0, front_t]) linear_extrude(box_d) box_inner();
         // 顔の窓（画面が見える穴）
         translate([0, 0, -1]) linear_extrude(front_t + 2) polygon(face);
+        // 前面パーツのピン穴
+        pin_holes(pins_on_box, -1, front_t + 2);
     }
     // 6 Pro の下の棚（USB-C 側の通り道は空ける）
     translate([inner_x0, -py - 2, front_t]) cube([px * 2, 2, box_d - front_t - lip[1] - fit]);
@@ -116,18 +135,47 @@ module lid() {
     }
 }
 
+// ---- 顔窓の縁（黒） ----
+// 盾の穴と顔窓のあいだを埋め、盾の表面（shield_t）から顔窓のふち（rim_edge）まで斜めに下がる。
+// 盾の穴と顔窓にはさまれて位置が決まるので、ピンは付けない
+module rim() {
+    run = rim_w - rim_gap;  // 斜面の水平の長さ
+    n = ceil((shield_t - rim_edge) / rim_step);
+    translate([0, 0, -rim_edge]) linear_extrude(rim_edge)
+        difference() { offset(r = run) polygon(face); polygon(face); }
+    for (i = [0 : n - 1]) {
+        z0 = rim_edge + i * (shield_t - rim_edge) / n;
+        z1 = rim_edge + (i + 1) * (shield_t - rim_edge) / n;
+        translate([0, 0, -z1]) linear_extrude(z1 - z0 + 0.01)
+            difference() { offset(r = run) polygon(face); offset(r = run * (z0 - rim_edge) / (shield_t - rim_edge)) polygon(face); }
+    }
+}
+
+// ---- 位置決めピン ----
+// パーツの裏（z = z0）から奥へ伸びるピン。先を細くして差しやすくする
+module pins(pts, z0) { for (p = pts) translate([p.x, p.y, z0]) cylinder(h = pin[1], d1 = pin[0], d2 = pin[0] - 0.4); }
+module pin_holes(pts, z0, h) { for (p = pts) translate([p.x, p.y, z0]) cylinder(h = h, d = pin[0] + pin_fit); }
+
 // ---- 前面パーツ（z < 0 側に積む） ----
-module shield() { translate([0, 0, -shield_t]) linear_extrude(shield_t) shield2d(); }
+module shield() {
+    difference() {
+        translate([0, 0, -shield_t]) linear_extrude(shield_t) shield2d();
+        pin_holes(pins_hand_r, -shield_t - 1, pin[1] + 0.4 + 1);  // 右手のピン穴（正面から）
+    }
+    pins(pins_shield, 0);
+}
 module legs() {
+    pins(pins_legs, 0);
     translate([0, 0, -leg_t]) linear_extrude(leg_t)
         difference() {
             union() { polygon(leg_l); polygon(leg_r); }
             shield_full2d(); polygon(foot_l); polygon(foot_r);
         }
 }
-module feet() { translate([0, 0, -foot_t]) grooved(foot_t) { polygon(foot_l); polygon(foot_r); } }
-module arm_l() { translate([0, 0, -arm_t]) linear_extrude(arm_t) difference() { polygon(arm_l); shield_full2d(); polygon(hand_l); } }
+module feet() { pins(pins_feet, 0); translate([0, 0, -foot_t]) grooved(foot_t) { polygon(foot_l); polygon(foot_r); } }
+module arm_l() { pins(pins_arm_l, 0); translate([0, 0, -arm_t]) linear_extrude(arm_t) difference() { polygon(arm_l); shield_full2d(); polygon(hand_l); } }
 module arm_r() {
+    pins(pins_arm_r, 0);
     translate([0, 0, -arm_t]) linear_extrude(arm_t) difference() {
         for (i = [0 : len(arm_r) - 2]) hull() {
             translate(arm_r[i]) circle(d = arm_r_width);
@@ -136,8 +184,11 @@ module arm_r() {
         shield_full2d(); polygon(hand_r);
     }
 }
-module hand_l() { translate([0, 0, -hand_t]) grooved(hand_t) polygon(hand_l); }
-module hand_r() { translate([0, 0, -shield_t - hand_t]) grooved(hand_t) polygon(hand_r); }  // 盾の上に重なる
+module hand_l() { pins(pins_hand_l, 0); translate([0, 0, -hand_t]) grooved(hand_t) polygon(hand_l); }
+module hand_r() { pins(pins_hand_r, -shield_t); translate([0, 0, -shield_t - hand_t]) grooved(hand_t) polygon(hand_r); }  // 盾の上に重なる
+
+// 前面パーツは正面を下にして刷る（ピンが上を向く）
+module face_down() { rotate([180, 0, 0]) children(); }
 
 // ---- 出力 ----
 BLACK = "#1c1c1e"; WHITE = "#f4f4f2"; MAGENTA = "#ec008c";
@@ -146,6 +197,7 @@ if (part == "all") {
     color(BLACK) box();
     color(BLACK) lid();
     color(MAGENTA) shield();
+    color(BLACK) rim();
     color(WHITE) legs();
     color(MAGENTA) feet();
     color(WHITE) arm_l();
@@ -156,11 +208,12 @@ if (part == "all") {
 }
 else if (part == "box")    box();
 else if (part == "lid")    lid();
-else if (part == "shield") shield();
-else if (part == "legs")   legs();
-else if (part == "feet")   feet();
-else if (part == "arm_l")  arm_l();
-else if (part == "arm_r")  arm_r();
-else if (part == "hand_l") hand_l();
-else if (part == "hand_r") hand_r();
+else if (part == "shield") face_down() shield();
+else if (part == "rim")    rim();  // 裏を下、斜面を上にして刷る
+else if (part == "legs")   face_down() legs();
+else if (part == "feet")   face_down() feet();
+else if (part == "arm_l")  face_down() arm_l();
+else if (part == "arm_r")  face_down() arm_r();
+else if (part == "hand_l") face_down() hand_l();
+else if (part == "hand_r") face_down() hand_r();
 }
