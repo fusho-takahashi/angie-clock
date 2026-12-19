@@ -12,6 +12,12 @@ const EYES = [
   { cx: 654.77, cy: 636.12, rotate: 'translate(-15.11 1256.29) rotate(-86.97)' },
 ] as const;
 
+/** 線で描く目の path。happy は上に凸の弧、sleepy は下に凸の弧 */
+const LINE_EYES = {
+  happy: EYES.map((eye) => `M${eye.cx - 20} ${eye.cy + 8} q 20 -30 40 0`),
+  sleepy: EYES.map((eye) => `M${eye.cx - 20} ${eye.cy} q 20 14 40 0`),
+};
+
 /**
  * 顔の傾き（度）。両目を結ぶ線の角度から求めた値で、元の SVG の目の rotate(-86.97) = 90° - 3.03° と一致する。
  * atan2(636.12 - 627.88, 654.77 - 499.3) ≒ 3.03°
@@ -54,6 +60,7 @@ export class Angie {
 
   protected readonly clock = inject(Clock);
   protected readonly eyes = EYES;
+  protected readonly lineEyes = LINE_EYES;
   protected readonly facePath = FACE_PATH;
   /** device モードでは顔の色を窓の外へ少しはみ出させ、箱に入れたときの位置ずれ（±0.5mm 程度）で黒い隙間が見えないようにする */
   protected readonly faceBleed = computed(() => (this.mode() === 'device' ? 16 : 0));

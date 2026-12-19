@@ -87,7 +87,9 @@
 
           <!-- 目 -->
           <g class="gaze" [style.transform]="gaze()">
-            @switch (mood()) {
+            <!-- 関数呼び出しのままだと @default never の型の絞り込みが効かないので、一度変数に受ける -->
+            @let eyeMood = mood();
+            @switch (eyeMood) {
               @case ('awake') {
                 @for (eye of eyes; track eye.cx) {
                   <g class="eye" [class.closed]="blinking()">
@@ -96,15 +98,16 @@
                 }
               }
               @case ('happy') {
-                @for (eye of eyes; track eye.cx) {
-                  <path class="line-eye" [attr.d]="'M' + (eye.cx - 20) + ' ' + (eye.cy + 8) + ' q 20 -30 40 0'" />
+                @for (d of lineEyes.happy; track $index) {
+                  <path class="line-eye" [attr.d]="d" />
                 }
               }
               @case ('sleepy') {
-                @for (eye of eyes; track eye.cx) {
-                  <path class="line-eye" [attr.d]="'M' + (eye.cx - 20) + ' ' + eye.cy + ' q 20 14 40 0'" />
+                @for (d of lineEyes.sleepy; track $index) {
+                  <path class="line-eye" [attr.d]="d" />
                 }
               }
+              @default never;
             }
           </g>
 
